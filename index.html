@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>GalaxyGS — Explore in 3D</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="page-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">G</span><span>GalaxyGS</span></div>
+    </header>
+
+    <main>
+      <section class="control-bar" aria-label="Choose a galaxy and view">
+        <div class="field">
+          <label for="scene-select">Galaxy</label>
+          <select id="scene-select" disabled aria-label="Galaxy"></select>
+        </div>
+        <div class="field field-mode">
+          <label for="mode-select">Band</label>
+          <select id="mode-select" disabled aria-label="Single wavelength band"></select>
+        </div>
+        <div class="field">
+          <label for="method-select">Method</label>
+          <select id="method-select" disabled aria-label="Prediction method"></select>
+        </div>
+        <div class="field field-view">
+          <label id="view-select-label" for="view-select">Fixed view</label>
+          <select id="view-select" disabled aria-label="Fixed training or test view"></select>
+        </div>
+        <div class="view-controls">
+          <button class="quiet-button view-step" id="previous-view" type="button" aria-label="Previous view" title="Previous view" disabled>←</button>
+          <button class="quiet-button view-step" id="next-view" type="button" aria-label="Next view" title="Next view" disabled>→</button>
+          <button class="quiet-button free-camera-action" id="free-camera-button" type="button" aria-controls="viewport" disabled>Open Free Camera</button>
+        </div>
+      </section>
+
+      <section class="viewport" id="viewport" aria-label="Interactive galaxy">
+        <div class="viewer-heading">
+        <div class="scene-caption" aria-live="polite">
+          <span class="dataset-label" id="dataset-label"></span>
+          <h1 id="scene-title">Explore a galaxy</h1>
+          <p class="viewer-scope-note" id="free-availability" hidden>Free camera is available only for Au-26 to limit the supplementary file size.</p>
+        </div>
+        <div class="viewport-actions">
+          <button class="canvas-button" id="rotate-button" type="button" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Play views</span>
+          </button>
+          <button class="canvas-button icon-button" id="expand-button" type="button" aria-label="Expand viewer" title="Expand viewer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>
+          </button>
+        </div>
+        </div>
+
+        <div class="panel-grid" id="panel-grid">
+          <section class="view-panel camera-map-panel" id="camera-map-panel" aria-label="Recorded camera directions">
+            <div class="panel-heading"><h2>Cameras</h2><span id="camera-map-active"></span></div>
+            <div class="camera-map-frame" id="camera-map-frame">
+              <canvas id="camera-map" aria-label="Recorded training and test camera directions. Select a camera marker, or use the View menu with the keyboard."></canvas>
+              <span id="live-camera-marker" class="live-camera-marker" aria-hidden="true" hidden></span>
+            </div>
+            <div class="camera-map-legend"><span id="camera-train-key"><i class="train-dot" aria-hidden="true"></i>TRAIN</span><span><i class="test-triangle" aria-hidden="true"></i>TEST</span><span id="live-camera-key" hidden><i class="live-camera-key" aria-hidden="true"></i>LIVE CAMERA</span></div>
+            <p class="camera-map-help" id="camera-pose-note">Fixed-view comparisons use the training and test camera poses provided with the datasets rather than newly designed poses.</p>
+          </section>
+          <section class="view-panel" id="ours-panel" aria-label="Selected method prediction">
+            <div class="panel-heading"><h2 id="ours-title">Ours</h2><div class="panel-view-controls"><span id="ours-view-label">Opening view</span><button class="quiet-button" id="reset-button" type="button" disabled>Reset view</button></div></div>
+            <div class="canvas-frame" id="ours-frame" tabindex="0" role="group" aria-labelledby="ours-title ours-view-label" aria-describedby="canvas-instructions">
+              <img class="fixed-image" id="prediction-image" alt="" hidden>
+              <canvas id="galaxy-canvas" tabindex="0" aria-label="AU display view. Drag to orbit and scroll or pinch to zoom inward. Panning is disabled. Home returns to the selected native prediction." aria-describedby="canvas-instructions ours-view-label" hidden></canvas>
+
+        <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
+          <div class="loading-content">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <p id="loading-message">Opening the atlas…</p>
+            <progress id="loading-progress" max="100" aria-label="Loading galaxy"></progress>
+            <span class="loading-percent" id="loading-percent" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="error-overlay" id="error-overlay" hidden role="alert">
+          <div class="error-content">
+            <h2 id="error-title">This view could not be opened</h2>
+            <p id="error-message"></p>
+            <button class="canvas-button" id="retry-button" type="button">Try again</button>
+          </div>
+        </div>
+            </div>
+          </section>
+          <section class="view-panel" id="reference-panel" aria-label="Ground-truth observation">
+            <div class="panel-heading"><h2>GT</h2><span id="reference-view-label">Fixed observation</span></div>
+            <div class="canvas-frame" id="reference-frame">
+              <img class="fixed-image" id="gt-image" alt="" aria-describedby="reference-view-label" hidden>
+              <div class="reference-status" id="reference-status" role="status" aria-live="polite">
+                <p id="reference-message">Opening the reference image…</p>
+                <button class="canvas-button" id="reference-retry" type="button" hidden>Try again</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="baseline-gallery" id="baseline-gallery" aria-label="Method predictions for the selected camera and band">
+          <div class="baseline-gallery-heading"><h2>Methods</h2><span id="baseline-view-label"></span></div>
+          <div class="baseline-grid" id="baseline-grid"></div>
+        </section>
+        <p class="free-view-note" id="free-trim-note" hidden>Free-camera view trims Gaussians that are far away from the galaxy and are side-effects of the optimization.</p>
+        <p class="sr-only" id="canvas-instructions">Select a camera. Left and right arrows on a fixed image select the previous or next view. Home resets.</p>
+      </section>
+      <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script src="renderer.js"></script>
+  <script src="camera_map.js"></script>
+  <script src="https://galaxygs.cdn.yilmazdoga.net/assets/catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
